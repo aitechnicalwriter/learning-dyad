@@ -1,4 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import OpenAI from 'openai';
+
+// Initialize OpenAI client with API key from environment variables
+// IMPORTANT: You MUST set OPENAI_API_KEY as an environment variable in Vercel.
+// Go to your Vercel project settings -> Environment Variables.
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 export default async function (request: VercelRequest, response: VercelResponse) {
   // Ensure only POST requests are accepted
@@ -14,28 +22,31 @@ export default async function (request: VercelRequest, response: VercelResponse)
   }
 
   try {
-    // --- INTEGRATE WITH AI IMAGE GENERATION SERVICE HERE ---
-    // This is the crucial part where you would integrate with an actual AI API
-    // like OpenAI's DALL-E, Stability AI's Stable Diffusion, etc.
-    //
-    // 1. Install the SDK for your chosen AI service (e.g., `npm install openai`).
-    // 2. Store your AI API key securely as an environment variable on Vercel.
-    //    (e.g., `process.env.OPENAI_API_KEY`)
-    // 3. Make the API call using the SDK.
+    // Make the API call to OpenAI's DALL-E 3
+    const image = await openai.images.generate({
+      model: "dall-e-3", // Specify DALL-E 3 model
+      prompt: prompt,
+      n: 1, // Generate 1 image
+      size: "1024x1024", // Image size
+    });
 
-    console.log(`Backend received prompt: "${prompt}"`);
+    const imageUrl = image.data[0].url; // Extract the URL of the generated image
 
-    // Simulate an API call delay (e.g., 2 seconds)
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    // For demonstration, we'll return a placeholder image URL.
-    // In a real scenario, `imageUrl` would come from the AI service's response.
-    const imageUrl = `https://via.placeholder.com/512x512?text=${encodeURIComponent(prompt.substring(0, 50) + (prompt.length > 50 ? '...' : ''))}`;
+    if (!imageUrl) {
+      throw new Error("No image URL received from OpenAI.");
+    }
 
     return response.status(200).json({ imageUrl });
 
   } catch (error: any) {
-    console.error('Error generating image in Vercel Function:', error);
+    console.error('Error generating image with OpenAI:', error);
+    // Provide more specific error messages if possible
+    if (error.response && error.response.data) {
+      return response.status(error.response.status).json({ 
+        message: 'Failed to generate image from AI service.', 
+        error: error.response.data.error.message 
+      });
+    }
     return response.status(500).json({ message: 'Failed to generate image', error: error.message });
   }
 }
