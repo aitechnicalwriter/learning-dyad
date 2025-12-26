@@ -22,24 +22,34 @@ const ImageGenerator = () => {
     const loadingToastId = showLoading("Generating your image...");
 
     try {
+      // --- START OF BACKEND INTEGRATION POINT ---
       // In a real application, you would make an API call to your backend here.
-      // The backend would then call an AI image generation service (e.g., DALL-E, Stable Diffusion).
-      // For this example, we'll simulate an API call.
+      // Your backend would then call an AI image generation service (e.g., DALL-E, Stable Diffusion).
+      
+      const response = await fetch("/api/generate-image", { // Replace with your actual backend endpoint
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prompt }),
+      });
 
-      console.log("Sending prompt to backend:", prompt);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to generate image on the server.");
+      }
 
-      // Simulate API call delay
-      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const data = await response.json();
+      // Assuming your backend returns an object like { imageUrl: "..." }
+      const generatedImage = data.imageUrl; 
+      // --- END OF BACKEND INTEGRATION POINT ---
 
-      // Simulate a successful response with a new placeholder image
-      // Replace this with the actual image URL from your backend
-      const generatedImage = "https://via.placeholder.com/512x512?text=Generated+Image"; 
       setImageUrl(generatedImage);
       showSuccess("Image generated successfully!");
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error generating image:", error);
-      showError("Failed to generate image. Please try again.");
+      showError(error.message || "Failed to generate image. Please try again.");
       setImageUrl("/placeholder.svg"); // Reset to placeholder on error
     } finally {
       dismissToast(loadingToastId);
