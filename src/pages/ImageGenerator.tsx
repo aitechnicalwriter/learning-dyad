@@ -23,10 +23,8 @@ const ImageGenerator = () => {
 
     try {
       // --- START OF BACKEND INTEGRATION POINT ---
-      // In a real application, you would make an API call to your backend here.
-      // Your backend would then call an AI image generation service (e.g., DALL-E, Stable Diffusion).
-      
-      const response = await fetch("/api/generate-image", { // Replace with your actual backend endpoint
+      // This now calls your Vercel Function at /api/generate-image
+      const response = await fetch("/api/generate-image", { 
         method: "POST",
         headers: {
           "Content-Type": "application/json",
